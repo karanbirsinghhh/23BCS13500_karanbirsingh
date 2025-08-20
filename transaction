@@ -1,0 +1,65 @@
+-- Create Table
+CREATE TABLE FeePayments (
+    payment_id INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL,
+    amount DECIMAL(10,2) CHECK (amount > 0),
+    payment_date DATE NOT NULL
+);
+
+-------------------------------------------------
+-- PART A: Insert Multiple Fee Payments in a Transaction
+-------------------------------------------------
+START TRANSACTION;
+
+INSERT INTO FeePayments VALUES (1, 'Ashish', 5000.00, '2024-06-01');
+INSERT INTO FeePayments VALUES (2, 'Smaran', 4500.00, '2024-06-02');
+INSERT INTO FeePayments VALUES (3, 'Vaibhav', 5500.00, '2024-06-03');
+
+COMMIT;
+
+SELECT * FROM FeePayments;
+-- ✅ All 3 records should be inserted successfully.
+
+-------------------------------------------------
+-- PART B: Demonstrate ROLLBACK for Failed Payment Insertion
+-------------------------------------------------
+START TRANSACTION;
+
+-- First valid insert
+INSERT INTO FeePayments VALUES (4, 'Kiran', 4800.00, '2024-06-05');
+
+-- This will FAIL due to duplicate payment_id (1) and negative amount
+INSERT INTO FeePayments VALUES (1, 'Ashish', -1000.00, '2024-06-06');
+
+-- Rollback entire transaction
+ROLLBACK;
+
+SELECT * FROM FeePayments;
+-- ✅ Only first 3 records remain (no Kiran, because rollback undid it).
+
+-------------------------------------------------
+-- PART C: Simulate Partial Failure (NULL name)
+-------------------------------------------------
+START TRANSACTION;
+
+-- Valid insert
+INSERT INTO FeePayments VALUES (5, 'Sneha', 4700.00, '2024-06-08');
+
+-- Invalid insert (NULL student_name → violates NOT NULL)
+INSERT INTO FeePayments VALUES (6, NULL, 4900.00, '2024-06-09');
+
+ROLLBACK;
+
+SELECT * FROM FeePayments;
+-- ✅ Still only first 3 records exist (rollback removed Sneha).
+
+-------------------------------------------------
+-- PART D: Verify ACID Compliance
+-------------------------------------------------
+-- Atomicity: All or nothing (shown in B & C)
+-- Consistency: Constraints ensure valid data
+-- Isolation: Run two sessions inserting at same time (DB ensures correctness)
+-- Durability: Committed data (Part A) persists permanently
+
+-- Final committed state
+SELECT * FROM FeePayments;
